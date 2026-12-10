@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Runs every check whose files changed before git records a commit, and refuses the commit when one
+# fails. scripts/install-hooks.sh links this file into the clone's hooks directory.
+#
+set -uo pipefail
+
+REPO_DIR="$(git rev-parse --show-toplevel)"
+
+#
+# Git sets these for hooks. Unset, so a check that runs git in a directory of its own cannot act on
+# this repository's index.
+#
+unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX
+
+cd "$REPO_DIR"
+
+if ! ./scripts/test-everything.sh run; then
+    echo "pre-commit FAILED. Fix the check above, or commit anyway with: git commit --no-verify" >&2
+    exit 1
+fi

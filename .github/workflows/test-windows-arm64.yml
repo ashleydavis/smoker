@@ -1,0 +1,65 @@
+#
+# Tests smk on Windows arm64 on every push: the unit tests, and smk's own checks against a build of smk
+# made on Windows arm64. It only reads the code and changes nothing. It runs on every push
+# to any branch, and from the Actions tab.
+#
+name: Test Windows arm64
+
+on:
+  push:
+    branches:
+      - "*"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes this run's result out of date, so it is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  #
+  # The unit tests, compiled and run on Windows arm64 itself, because some of smk's code, such as how it
+  # finds a test's processes, differs between platforms.
+  #
+  unit-tests:
+    timeout-minutes: 10
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      # Installs the Zig version locked in mise.toml.
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Run the unit tests
+        shell: bash
+        run: zig build test --summary all
+
+  #
+  # smk's smoke tests start POSIX tools and send POSIX signals, so Windows gets
+  # scripts/windows-checks.sh instead: suites whose tests pass, fail, leave a process running and
+  # time out, run with a build of smk made here, in Git for Windows' bash.
+  #
+  windows-checks:
+    timeout-minutes: 15
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Build smk
+        shell: bash
+        run: zig build
+
+      # Runs the checks against zig-out/bin/smk.exe, which the step above built.
+      - name: Run the Windows checks
+        shell: bash
+        run: scripts/windows-checks.sh native

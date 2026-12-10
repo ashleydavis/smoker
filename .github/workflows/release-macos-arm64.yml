@@ -1,0 +1,127 @@
+#
+# Releases smk for macOS arm64 when a version tag such as v1.2.3 is pushed. It builds smk for macOS arm64,
+# runs the unit tests and smk's own checks against that build on macOS arm64, and only then attaches
+# the build to the tag's GitHub release. It changes that GitHub release and nothing else.
+#
+# Every platform has a release workflow of its own, and the same tag starts all of them, so one
+# release holds every platform's build and `mise install` finds each under one version. The first
+# platform to finish makes the release, and the others add their builds to it.
+#
+# Run it by pushing a tag: git tag v1.2.3, then git push origin v1.2.3.
+#
+name: Release macOS arm64
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+# One release run per tag at a time. A second run of the same tag waits rather than cancelling the
+# first, so a release is never left half made.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  #
+  # Builds the release binary on Linux, because Zig cross-compiles every platform from there with
+  # no toolchain per target. The version comes from the tag: v1.2.3 is 1.2.3.
+  #
+  build:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      # Installs the Zig version locked in mise.toml.
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Build smk for macOS arm64
+        run: zig build -Dtarget=aarch64-macos -Doptimize=ReleaseSafe -Dversion="${GITHUB_REF_NAME#v}"
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: smk-macos-arm64
+          path: zig-out/bin/smk
+          if-no-files-found: error
+
+  #
+  # The unit tests, compiled and run on macOS arm64 itself, so a release never ships code whose tests
+  # fail on the platform it is for.
+  #
+  unit-tests:
+    timeout-minutes: 10
+    runs-on: macos-15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Run the unit tests
+        run: zig build test --summary all
+
+  #
+  # smk's smoke tests against the build that ships, on the platform it ships for, because a
+  # cross-compiled build proves nothing about whether it runs there. SMK_UNDER_TEST names the
+  # build, so the script tests it instead of building its own.
+  #
+  smoke-tests:
+    needs: build
+    timeout-minutes: 15
+    runs-on: macos-15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Download the build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: smk-macos-arm64
+          path: zig-out/bin
+
+      # The executable bit does not survive an upload-artifact round trip.
+      - name: Make it executable
+        run: chmod +x zig-out/bin/smk
+
+      - name: Check the build runs
+        run: zig-out/bin/smk --version
+
+      - name: Run the smoke tests against the build
+        run: SMK_UNDER_TEST="$PWD/zig-out/bin/smk" scripts/smoke-tests.sh all
+
+  #
+  # Attaches the build to the tag's release once it has passed every test on macOS arm64. It runs on
+  # Linux, where tar and the GitHub CLI are installed, and is the only job that may write to the
+  # repository's releases.
+  #
+  publish:
+    needs: [build, unit-tests, smoke-tests]
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Download the build
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: smk-macos-arm64
+          path: artifacts
+
+      # Archives the build and attaches it to the release, making the release if no other platform
+      # has yet.
+      - name: Publish the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/publish-release.sh "$GITHUB_REF_NAME" smk-macos-arm64 artifacts/smk

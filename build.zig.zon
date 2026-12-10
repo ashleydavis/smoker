@@ -1,0 +1,24 @@
+.{
+    // The package name, as an enum literal.
+    .name = .smoker,
+
+    // The package version. Releases stamp the version smk prints with -Dversion instead.
+    .version = "0.0.0",
+
+    // The oldest compiler this builds with: smk uses the std.Io API that arrived in 0.16.
+    .minimum_zig_version = "0.16.0",
+
+    // Identifies the package to the build system. Generated once and never changed.
+    .fingerprint = 0xdc9021563b1157f2,
+
+    // smk uses only the standard library.
+    .dependencies = .{},
+
+    // What goes into a package of this project.
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "README.md",
+    },
+}

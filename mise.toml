@@ -1,0 +1,7 @@
+#
+# Locks the tools smoker is built, checked and released with, so every machine and CI run uses the
+# same versions. Zig matches what-changed's lock, so the two tools build with one compiler.
+#
+[tools]
+zig = "0.16.0"
+"github:ashleydavis/what-changed" = "0.0.6"

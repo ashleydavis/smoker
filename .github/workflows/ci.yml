@@ -1,0 +1,82 @@
+#
+# The quick check of every push and pull request: smk's unit tests and smoke tests on Linux only,
+# side by side, with Zig's build cache kept between runs. The per-platform Test workflows cover the
+# other platforms and coverage. It only reads the code and changes nothing. It runs on every push
+# to any branch, on pull requests to main, and from the Actions tab.
+#
+name: CI
+
+on:
+  push:
+    branches:
+      - "*"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch makes this run's result out of date, so it is cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  #
+  # The unit tests. Zig's build cache is restored first, so only what changed is compiled again.
+  #
+  unit-tests:
+    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      # Installs the Zig version locked in mise.toml.
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Restore Zig's build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .zig-cache
+            ~/.cache/zig
+          key: ci-unit-tests-${{ hashFiles('mise.toml', 'build.zig', 'build.zig.zon', 'src/**') }}
+          restore-keys: |
+            ci-unit-tests-
+
+      - name: Run the unit tests
+        run: zig build test --summary all
+
+  #
+  # smk's smoke tests, which build smk and run it on small suites. They run beside the unit tests,
+  # as neither needs the other, so the workflow takes as long as the slower of the two.
+  #
+  smoke-tests:
+    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+
+      - name: Install tools
+        uses: jdx/mise-action@v5.5.0
+
+      - name: Restore Zig's build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .zig-cache
+            ~/.cache/zig
+          key: ci-smoke-tests-${{ hashFiles('mise.toml', 'build.zig', 'build.zig.zon', 'src/**') }}
+          restore-keys: |
+            ci-smoke-tests-
+
+      # Builds smk and runs every smoke test against it.
+      - name: Run the smoke tests
+        run: scripts/smoke-tests.sh all

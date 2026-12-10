@@ -1,0 +1,39 @@
+# smoker's targets for what-changed: which check has to run again when which files change.
+# scripts/check.sh runs one target and records its baseline when it passes.
+
+always:
+  - build.zig
+  - build.zig.zon
+  - mise.toml
+  - what-changed.yaml
+  - scripts
+
+ignore:
+  - .md
+  - .txt
+  - .log
+
+targets:
+  - name: compile
+    paths:
+      - src
+
+  - name: test
+    paths:
+      - src
+
+  - name: smoke
+    paths:
+      - src
+      - smoke-tests
+      - examples
+
+  - name: coverage
+    paths:
+      - src
+      - smoke-tests
+      - examples
+
+  - name: windows
+    paths:
+      - src
