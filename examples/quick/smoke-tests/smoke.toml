@@ -1,0 +1,2 @@
+# Each test takes well under a second, so a minute is plenty.
+timeout_seconds = 60

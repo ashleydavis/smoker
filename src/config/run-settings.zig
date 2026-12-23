@@ -1,5 +1,5 @@
 //
-// Works out a run's lane count and timeouts from the command line, the environment and smoke.zon,
+// Works out a run's lane count and timeouts from the command line, the environment and smoke.toml,
 // in that order, so the same setting means the same thing wherever it is given.
 //
 
@@ -23,7 +23,7 @@ pub const lanes_variable = "SMK_LANES";
 pub const timeout_variable = "SMK_TIMEOUT_SECONDS";
 
 //
-// The settings a run uses, after the command line, the environment and smoke.zon are combined.
+// The settings a run uses, after the command line, the environment and smoke.toml are combined.
 //
 pub const RunSettings = struct {
     //
@@ -32,18 +32,18 @@ pub const RunSettings = struct {
     //
     lanes: u32,
     //
-    // A timeout in seconds that replaces every test timeout in smoke.zon, from `--timeout` or
-    // SMK_TIMEOUT_SECONDS. Null keeps smoke.zon's timeouts.
+    // A timeout in seconds that replaces every test timeout in smoke.toml, from `--timeout` or
+    // SMK_TIMEOUT_SECONDS. Null keeps smoke.toml's timeouts.
     //
     timeout_override_seconds: ?u32,
     //
-    // How the output of running tests is shown: `--output`, then smoke.zon, then the full view
+    // How the output of running tests is shown: `--output`, then smoke.toml, then the full view
     // for a one-lane run, whose single test has the whole terminal, and the lanes view otherwise.
     //
     output_mode: options_module.OutputMode,
     //
     // How many lines of each running test's output the lanes view shows: `--lines`, then
-    // smoke.zon.
+    // smoke.toml.
     //
     output_lines: u32,
 };
@@ -146,7 +146,7 @@ fn variable_problem(
 
 //
 // Returns the timeout in seconds for the test called `test_name`: the run's override when there
-// is one, otherwise what smoke.zon gives that test.
+// is one, otherwise what smoke.toml gives that test.
 //
 pub fn timeout_seconds_for_test(
     settings: *const RunSettings,

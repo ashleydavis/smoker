@@ -1,17 +1,18 @@
 # smk reference
 
-This covers everything a suite author sets and sees: the suite's files, `smoke.zon`, the command line, the output, the report, exit codes, what each test gets and the rules every test follows. [How smoker works](how-it-works.md) explains what smk does inside a run.
+This covers everything a suite author sets and sees: the suite's files, `smoke.toml`, the command line, the output, the report, exit codes, what each test gets and the rules every test follows. [How smoker works](how-it-works.md) explains what smk does inside a run.
 
 ## A suite on disk
 
 ```
 smoke-tests/
-  smoke.zon             The suite's settings. It marks the directory as a suite.
+  smoke.toml            The suite's settings. It marks the directory as a suite.
   setup.sh              Optional. It runs once before any test.
   teardown.sh           Optional. It runs once after every test has finished.
   lib/                  Shell helpers the tests source.
   version/              A test called version. A directory holding a test.sh is a test.
     test.sh             The test's script. smk runs it with bash.
+    test.toml           Optional. The test's description and what it expects.
     test.md             What the test checks and why.
     config.yaml         A fixture the test copies into its own directory.
   deploy-with-config/   Another test, called deploy-with-config.
@@ -22,36 +23,52 @@ smoke-tests/
 - A test is a directory in the suite that holds a `test.sh`. The directory's name is the test's name, made of letters, digits, `-`, `_` and `.`.
 - Tests start in name order. Names that start with a number are ordered by that number, so `2-short` starts before `10-pickers`.
 - `lib/` holds helpers and is skipped, as is every directory without a `test.sh`.
-- A project with a second suite, such as tests against a live environment, gives it a directory of its own with its own `smoke.zon`, and runs it with `--suite`.
+- A project with a second suite, such as tests against a live environment, gives it a directory of its own with its own `smoke.toml`, and runs it with `--suite`.
 
-## smoke.zon
+## smoke.toml
 
-```zig
-.{
-    .lanes = 5,
-    .timeout_seconds = 300,
-    .setup_timeout_seconds = 900,
-    .output = .lanes,
-    .output_lines = 5,
-    .test_timeouts = .{
-        .{ .name = "deploy-with-config", .seconds = 900 },
-    },
-    .env = .{
-        .{ .name = "NODE_ENV", .value = "testing" },
-    },
-    .env_removed = .{ "MYTOOL_CONFIG", "MYTOOL_PROFILE" },
-}
+```toml
+lanes = 5
+timeout_seconds = 300
+setup_timeout_seconds = 900
+output = "lanes"
+output_lines = 5
+env_removed = ["MYTOOL_CONFIG", "MYTOOL_PROFILE"]
+
+[[test_timeouts]]
+name = "deploy-with-config"
+seconds = 900
+
+[[env]]
+name = "NODE_ENV"
+value = "testing"
 ```
 
-Every field is optional; `.{}` gives 5 lanes, a 300 second test timeout, a 900 second timeout for `setup.sh` and `teardown.sh`, and the lanes view with 5 lines a lane.
+Every field is optional; an empty file gives 5 lanes, a 300 second test timeout, a 900 second timeout for `setup.sh` and `teardown.sh`, and the lanes view with 5 lines a lane.
 
-- `output` is `.lanes` or `.full`, the view described under [Watching a run](#watching-a-run). Left out, a run with more than one lane gets the lanes view and a one-lane run the full view.
+- `output` is `"lanes"` or `"full"`, the view described under [Watching a run](#watching-a-run). Left out, a run with more than one lane gets the lanes view and a one-lane run the full view.
 - `output_lines` is how many lines of each running test the lanes view shows, from 1 to 100.
-- `test_timeouts` gives named tests their own timeout.
-- `env` adds variables to the environment of `setup.sh`, every test and `teardown.sh`. It may set `PATH`, which is also where smk looks for `bash`. It may not set `TMPDIR`, `PWD` or a name starting with `SMK_`, which smk sets itself.
+- `test_timeouts` gives named tests their own timeout, one `[[test_timeouts]]` table a test.
+- `env` adds variables, one `[[env]]` table a variable, to the environment of `setup.sh`, every test and `teardown.sh`. It may set `PATH`, which is also where smk looks for `bash`. It may not set `TMPDIR`, `PWD` or a name starting with `SMK_`, which smk sets itself.
 - `env_removed` takes variables out of that environment, so a developer's shell cannot leak settings into a run.
 
-smk refuses a `smoke.zon` with a field it does not know or a value out of range, and names the field.
+smk refuses a `smoke.toml` with a field it does not know or a value out of range, and names the field.
+
+## test.toml
+
+A test can have a `test.toml` beside its `test.sh`:
+
+```toml
+description = "Runs mytool --version and checks it prints a 1.x version."
+expected = "The output holds a version starting with 1."
+```
+
+Both fields are optional, and so is the file.
+
+- `description` says what the test does. `smk list` prints it under the test's name. A description of several lines goes between `"""` and `"""`.
+- `expected` says what the test expects to happen when it passes.
+
+`smk list` refuses a `test.toml` with a field it does not know, and names the test.
 
 ## Running tests
 
@@ -60,6 +77,7 @@ smk [options] [selection...]
 ```
 
 - `smk` runs every test in 5 lanes.
+- `smk list` prints every test, a blank line apart, each with its description from `test.toml` under its name, and runs none. `smk list 'create-*'` lists the tests a selection picks. `smk -- list` runs a test called `list`.
 - `smk version` runs one test.
 - `smk version,deploy` and `smk version deploy` run two.
 - `smk 'create-*'` runs every test whose name starts with `create-`. `?` matches one character.
@@ -72,17 +90,17 @@ A pattern that matches no test stops smk before anything runs.
 | Option | Meaning |
 | --- | --- |
 | `--lanes N` | Run up to N tests at once. |
-| `--suite DIR` | Use the suite in DIR. Without it smk uses the nearest `smoke-tests/smoke.zon` in the working directory or a directory above it. |
+| `--suite DIR` | Use the suite in DIR. Without it smk uses the nearest `smoke-tests/smoke.toml` in the working directory or a directory above it. |
 | `--list` | Print the selected tests and run none. |
 | `--repeat N` | Start N copies of each selected test at the same time, each in its own directory. Lanes rise to N if there are fewer, and a test's copies wait until there is a free lane for each. |
 | `--fail-fast` | After the first failure start no more tests and stop the running ones. |
 | `--keep` | Keep the directories of tests that passed. |
-| `--timeout SECONDS` | Give every test this timeout, replacing `smoke.zon`'s test timeouts. |
+| `--timeout SECONDS` | Give every test this timeout, replacing `smoke.toml`'s test timeouts. |
 | `--output lanes\|full` | Choose the view of running tests' output. |
 | `--lines N` | Show N lines of each running test in the lanes view, from 1 to 100. |
 | `--version`, `--help` | Print the version or the usage. |
 
-The lane count comes from `--lanes`, then the `SMK_LANES` environment variable, then `smoke.zon`, then 5. The test timeout comes from `--timeout`, then `SMK_TIMEOUT_SECONDS`, then `smoke.zon`. The view and its line count come from `--output` and `--lines`, then `smoke.zon`.
+The lane count comes from `--lanes`, then the `SMK_LANES` environment variable, then `smoke.toml`, then 5. The test timeout comes from `--timeout`, then `SMK_TIMEOUT_SECONDS`, then `smoke.toml`. The view and its line count come from `--output` and `--lines`, then `smoke.toml`.
 
 ## Watching a run
 
@@ -112,7 +130,7 @@ PASSED    login (2.1s)
 
 In both views every test's whole output is also in its `output.log`.
 
-On a terminal smk writes in colour: `PASSED` in green, `FAILED`, `TIMED OUT` and the counts of a run that did not pass in red, `STOPPED` in yellow and the running tests in cyan. Output to a file, a pipe or CI has no colour codes, and setting `NO_COLOR` to any value other than an empty one turns colour off on a terminal too. On Windows the spinner and the progress bar use plain ASCII characters, which every console shows.
+On a terminal smk writes in colour: `PASSED` in green, `FAILED`, `TIMED OUT` and the counts of a run that did not pass in red, `STOPPED` in yellow, the running tests in cyan, and the test names `smk list` prints in bold cyan. Output to a file, a pipe or CI has no colour codes, and setting `NO_COLOR` to any value other than an empty one turns colour off on a terminal too. On Windows the spinner and the progress bar use plain ASCII characters, which every console shows.
 
 ## What a run does
 
@@ -130,7 +148,7 @@ Ctrl-C, SIGTERM, SIGHUP (the terminal closing) or SIGQUIT stops the running test
 | --- | --- |
 | 0 | Every selected test passed. |
 | 1 | A test, `setup.sh` or `teardown.sh` did not pass, or smk hit an error it could not carry on from. |
-| 2 | A mistake on the command line, in `smoke.zon` or in the suite, found before anything ran. |
+| 2 | A mistake on the command line, in `smoke.toml`, in a `test.toml` or in the suite, found before anything ran. |
 | 130 | smk was stopped by Ctrl-C, Ctrl-Break, SIGTERM, SIGHUP or SIGQUIT. |
 
 ## The report

@@ -1,5 +1,5 @@
 //
-// Tests run-settings.zig: checks the order the command line, the environment and smoke.zon are
+// Tests run-settings.zig: checks the order the command line, the environment and smoke.toml are
 // read in, the lanes raised for `--repeat`, the bad-value sentences and the timeout lookup.
 //
 
@@ -33,9 +33,9 @@ fn resolve_valid(
 }
 
 //
-// smoke.zon's values apply when the command line and environment give none.
+// smoke.toml's values apply when the command line and environment give none.
 //
-test "smoke.zon applies when nothing else is given" {
+test "smoke.toml applies when nothing else is given" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     var environment = Environ.Map.init(std.testing.allocator);
@@ -54,7 +54,7 @@ test "smoke.zon applies when nothing else is given" {
 
 //
 // A one-lane run shows the full view unless told otherwise, and the command line's output mode
-// and line count beat smoke.zon's.
+// and line count beat smoke.toml's.
 //
 test "the output mode and line count" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
@@ -81,9 +81,9 @@ test "the output mode and line count" {
 }
 
 //
-// The environment beats smoke.zon.
+// The environment beats smoke.toml.
 //
-test "the environment beats smoke.zon" {
+test "the environment beats smoke.toml" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     var environment = Environ.Map.init(std.testing.allocator);
@@ -169,7 +169,7 @@ test "bad environment values are problems" {
 }
 
 //
-// The run's override replaces every test timeout; without it smoke.zon's apply.
+// The run's override replaces every test timeout; without it smoke.toml's apply.
 //
 test "timeout_seconds_for_test prefers the override" {
     const timeouts = [_]suite_config.TestTimeout{

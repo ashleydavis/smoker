@@ -6,7 +6,7 @@
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/fixture.sh"
 
 write_config <<'CONFIG'
-.{ .timeout_seconds = 1 }
+timeout_seconds = 1
 CONFIG
 add_test stubborn <<'SCRIPT'
 trap '' TERM

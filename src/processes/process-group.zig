@@ -192,7 +192,7 @@ pub fn start_process(io: Io, arena: Allocator, options: *const StartOptions) !Ru
 // the job's `working_dir`, an empty one is `working_dir` itself, and an entry that cannot be
 // looked in, a file smk may not run and a directory called `name` are passed over.
 //
-// smk looks bash up in the job's own PATH, rather than its own, so smoke.zon's `env` decides
+// smk looks bash up in the job's own PATH, rather than its own, so smoke.toml's `env` decides
 // which bash a suite runs under.
 //
 pub fn find_executable(

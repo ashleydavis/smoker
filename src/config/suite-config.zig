@@ -1,35 +1,36 @@
 //
-// Reads a suite's smoke.zon into a SuiteConfig and checks every value in it, so a mistake in the
+// Reads a suite's smoke.toml into a SuiteConfig and checks every value in it, so a mistake in the
 // file stops the run with a sentence naming the field before any test starts.
 //
 
 const std = @import("std");
 const options_module = @import("options.zig");
+const toml_config = @import("toml-config.zig");
 
 const assert = std.debug.assert;
 const Allocator = std.mem.Allocator;
 
 //
-// The lane count when neither the command line, SMK_LANES nor smoke.zon gives one. Five keeps a
+// The lane count when neither the command line, SMK_LANES nor smoke.toml gives one. Five keeps a
 // laptop responsive while still cutting a long suite's time to about a fifth.
 //
 pub const lanes_default: u32 = 5;
 
 //
-// The test timeout when neither the command line, SMK_TIMEOUT_SECONDS nor smoke.zon gives one.
+// The test timeout when neither the command line, SMK_TIMEOUT_SECONDS nor smoke.toml gives one.
 // Five minutes is long for a smoke test, so a test that hangs is stopped well before CI gives up.
 //
 pub const timeout_seconds_default: u32 = 300;
 
 //
-// The timeout for setup.sh and teardown.sh when smoke.zon gives none. Setup often builds the app,
+// The timeout for setup.sh and teardown.sh when smoke.toml gives none. Setup often builds the app,
 // which takes longer than any one test, so it gets fifteen minutes.
 //
 pub const setup_timeout_seconds_default: u32 = 900;
 
 //
 // How many lines of each running test's output the lanes view shows when neither the command line
-// nor smoke.zon gives a count. Five lines show what a test is doing without crowding out the other
+// nor smoke.toml gives a count. Five lines show what a test is doing without crowding out the other
 // lanes.
 //
 pub const output_lines_default: u32 = 5;
@@ -49,7 +50,7 @@ pub const TestTimeout = struct {
 };
 
 //
-// An environment variable smoke.zon adds to the environment of setup.sh, every test and
+// An environment variable smoke.toml adds to the environment of setup.sh, every test and
 // teardown.sh.
 //
 pub const EnvVariable = struct {
@@ -64,7 +65,7 @@ pub const EnvVariable = struct {
 };
 
 //
-// The suite's settings, as written in smoke.zon. Every field is optional in the file and takes the
+// The suite's settings, as written in smoke.toml. Every field is optional in the file and takes the
 // default below when left out.
 //
 pub const SuiteConfig = struct {
@@ -119,25 +120,13 @@ pub const ConfigResult = union(enum) {
 };
 
 //
-// Parses and checks `source`, the text of smoke.zon. Allocates from `arena`, which owns the
+// Parses and checks `source`, the text of smoke.toml. Allocates from `arena`, which owns the
 // result.
 //
-pub fn parse_suite_config(arena: Allocator, source: [:0]const u8) !ConfigResult {
-    var diagnostics: std.zon.parse.Diagnostics = .{};
-    const config = std.zon.parse.fromSliceAlloc(SuiteConfig, arena, source, &diagnostics, .{
-        .ignore_unknown_fields = false,
-        .free_on_error = false,
-    }) catch |err| switch (err) {
-        error.OutOfMemory => return error.OutOfMemory,
-        error.ParseZon => {
-            var text: std.Io.Writer.Allocating = .init(arena);
-            try diagnostics.format(&text.writer);
-            return .{ .problem = try std.fmt.allocPrint(
-                arena,
-                "smoke.zon is not valid: {s}",
-                .{std.mem.trimEnd(u8, text.written(), "\n")},
-            ) };
-        },
+pub fn parse_suite_config(arena: Allocator, source: []const u8) !ConfigResult {
+    const config = switch (try toml_config.read(SuiteConfig, arena, "smoke.toml", source)) {
+        .value => |value| value,
+        .problem => |problem| return .{ .problem = problem },
     };
 
     if (try check_suite_config(arena, &config)) |problem| {
@@ -147,7 +136,7 @@ pub fn parse_suite_config(arena: Allocator, source: [:0]const u8) !ConfigResult 
 }
 
 //
-// Checks the values smoke.zon set, returning a sentence for the first one out of range, so a typo
+// Checks the values smoke.toml set, returning a sentence for the first one out of range, so a typo
 // cannot start a run with zero lanes or let the file overwrite a variable smk sets itself.
 //
 fn check_suite_config(arena: Allocator, config: *const SuiteConfig) Allocator.Error!?[]const u8 {
@@ -181,12 +170,12 @@ fn check_suite_config(arena: Allocator, config: *const SuiteConfig) Allocator.Er
     }
     for (config.test_timeouts) |test_timeout| {
         if (test_timeout.name.len == 0) {
-            return try arena.dupe(u8, "smoke.zon has a test_timeouts entry with an empty name.");
+            return try arena.dupe(u8, "smoke.toml has a test_timeouts entry with an empty name.");
         }
         if (test_timeout.seconds < 1 or test_timeout.seconds > timeout_seconds_max) {
             return try std.fmt.allocPrint(
                 arena,
-                "smoke.zon gives the test {s} a timeout of {d}; it must be from 1 to {d}.",
+                "smoke.toml gives the test {s} a timeout of {d}; it must be from 1 to {d}.",
                 .{ test_timeout.name, test_timeout.seconds, timeout_seconds_max },
             );
         }
@@ -200,7 +189,7 @@ fn check_suite_config(arena: Allocator, config: *const SuiteConfig) Allocator.Er
         if (!is_variable_name(name)) {
             return try std.fmt.allocPrint(
                 arena,
-                "smoke.zon has \"{s}\" in env_removed, which is not a variable name.",
+                "smoke.toml has \"{s}\" in env_removed, which is not a variable name.",
                 .{name},
             );
         }
@@ -223,13 +212,13 @@ fn count_problem(
     }
     return try std.fmt.allocPrint(
         arena,
-        "smoke.zon sets {s} to {d}; it must be from 1 to {d}.",
+        "smoke.toml sets {s} to {d}; it must be from 1 to {d}.",
         .{ field_name, count, count_max },
     );
 }
 
 //
-// Builds the sentence for a variable smoke.zon may not set: one that is not a variable name, or
+// Builds the sentence for a variable smoke.toml may not set: one that is not a variable name, or
 // one smk sets for every test itself.
 //
 fn variable_name_problem(
@@ -240,7 +229,7 @@ fn variable_name_problem(
     if (!is_variable_name(name)) {
         return try std.fmt.allocPrint(
             arena,
-            "smoke.zon has \"{s}\" in {s}, which is not a variable name.",
+            "smoke.toml has \"{s}\" in {s}, which is not a variable name.",
             .{ name, field_name },
         );
     }
@@ -250,7 +239,7 @@ fn variable_name_problem(
     if (is_set_by_smk) {
         return try std.fmt.allocPrint(
             arena,
-            "smoke.zon sets {s} in {s}, which smk sets for every test itself.",
+            "smoke.toml sets {s} in {s}, which smk sets for every test itself.",
             .{ name, field_name },
         );
     }

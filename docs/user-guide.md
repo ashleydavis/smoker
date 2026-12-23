@@ -21,14 +21,14 @@ smk --version
 
 ## 2. Make the suite
 
-A suite is a directory holding a `smoke.zon`. Make `smoke-tests/` at the root of the project:
+A suite is a directory holding a `smoke.toml`. Make `smoke-tests/` at the root of the project:
 
 ```
 mkdir smoke-tests
-printf '.{}\n' > smoke-tests/smoke.zon
+touch smoke-tests/smoke.toml
 ```
 
-`.{}` takes every default: 5 lanes, a 5 minute timeout a test, a 15 minute timeout for `setup.sh` and `teardown.sh`. smk finds the suite from any directory inside the project.
+An empty `smoke.toml` takes every default: 5 lanes, a 5 minute timeout a test, a 15 minute timeout for `setup.sh` and `teardown.sh`. smk finds the suite from any directory inside the project.
 
 ## 3. Write the first test
 
@@ -61,6 +61,13 @@ fi
 # version
 
 `mytool --version` prints the version from `package.json`. Run it with `smk version`.
+```
+
+A test can also have a `test.toml` saying what it does and what it expects, and `smk list` shows each test's description. `smoke-tests/version/test.toml`:
+
+```toml
+description = "Runs mytool --version and checks it prints a 1.x version."
+expected = "The output holds a version starting with 1."
 ```
 
 A test passes when `test.sh` exits 0. Everything it prints goes to its log, and the last lines show while it runs. Run it:
@@ -146,7 +153,8 @@ smk --repeat 2 version
 | `smk --lanes 1 version` | Runs one test at a time and shows every line of its output, for debugging. |
 | `smk --output full` | Shows every line of every running test, each starting with its lane and test. |
 | `smk --lines 10` | Shows 10 lines of each running test in the lanes view. |
-| `smk --list` | Lists the tests and runs none. |
+| `smk list` | Lists the tests, each with its description, and runs none. |
+| `smk --list` | Lists the tests' names and runs none. |
 | `smk --fail-fast` | Stops at the first failure. |
 | `smk --keep` | Keeps the directories of tests that passed, to look at. |
 
@@ -175,7 +183,7 @@ In CI the output is not a terminal, so the lanes view prints each test's last li
 
 ## 10. A second suite
 
-Tests that need a live environment, or run too long for every change, go in a suite of their own, such as `smoke-tests-live/` with its own `smoke.zon`. Run it with:
+Tests that need a live environment, or run too long for every change, go in a suite of their own, such as `smoke-tests-live/` with its own `smoke.toml`. Run it with:
 
 ```
 smk --suite smoke-tests-live
@@ -183,6 +191,6 @@ smk --suite smoke-tests-live
 
 ## More
 
-- The [smk reference](reference.md) covers every option, `smoke.zon` field and exit code.
+- The [smk reference](reference.md) covers every option, `smoke.toml` field and exit code.
 - [How smoker works](how-it-works.md) explains what happens during a run.
 - [Performance](performance.md) gives smk's measured speed.

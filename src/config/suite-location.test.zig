@@ -35,7 +35,7 @@ pub fn write_empty_file(dir: std.Io.Dir, sub_path: []const u8) !void {
 }
 
 //
-// The nearest smoke-tests/smoke.zon wins, searching from a directory deep inside the project.
+// The nearest smoke-tests/smoke.toml wins, searching from a directory deep inside the project.
 //
 test "the search finds smoke-tests in a parent directory" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
@@ -43,7 +43,7 @@ test "the search finds smoke-tests in a parent directory" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
 
-    try write_empty_file(tmp.dir, "project/smoke-tests/smoke.zon");
+    try write_empty_file(tmp.dir, "project/smoke-tests/smoke.toml");
     try tmp.dir.createDirPath(io, "project/src/deep");
     const root = try absolute_path_of(arena.allocator(), &tmp);
     const start = try std.fs.path.join(arena.allocator(), &.{ root, "project", "src", "deep" });
@@ -66,7 +66,7 @@ test "the search reports where it looked when nothing is found" {
     const location = try suite_location.locate_suite(io, arena.allocator(), "/", null);
     try expect(location == .problem);
     try expectEqualStrings(
-        "smk found no smoke-tests/smoke.zon in / or any directory above it. " ++
+        "smk found no smoke-tests/smoke.toml in / or any directory above it. " ++
             "Run smk inside a project, or name the suite directory with --suite.",
         location.problem,
     );
@@ -81,7 +81,7 @@ test "a named suite resolves against the working directory" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
 
-    try write_empty_file(tmp.dir, "live-tests/smoke.zon");
+    try write_empty_file(tmp.dir, "live-tests/smoke.toml");
     const root = try absolute_path_of(arena.allocator(), &tmp);
 
     const location = try suite_location.locate_suite(io, arena.allocator(), root, "live-tests");
@@ -91,9 +91,9 @@ test "a named suite resolves against the working directory" {
 }
 
 //
-// `--suite` naming a directory without smoke.zon is a problem that names the directory.
+// `--suite` naming a directory without smoke.toml is a problem that names the directory.
 //
-test "a named suite without smoke.zon is a problem" {
+test "a named suite without smoke.toml is a problem" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
     var tmp = std.testing.tmpDir(.{});
@@ -104,7 +104,7 @@ test "a named suite without smoke.zon is a problem" {
 
     const location = try suite_location.locate_suite(io, arena.allocator(), root, "empty");
     try expect(location == .problem);
-    try expect(std.mem.startsWith(u8, location.problem, "There is no smoke.zon in "));
+    try expect(std.mem.startsWith(u8, location.problem, "There is no smoke.toml in "));
 }
 
 //
@@ -123,14 +123,14 @@ test "is_file_present passes up a permission error" {
     var tmp = std.testing.tmpDir(.{});
     defer tmp.cleanup();
 
-    try write_empty_file(tmp.dir, "locked/smoke.zon");
+    try write_empty_file(tmp.dir, "locked/smoke.toml");
     try tmp.dir.setFilePermissions(io, "locked", .fromMode(0o000), .{});
     defer tmp.dir.setFilePermissions(io, "locked", .fromMode(0o755), .{}) catch |err| {
         std.debug.panic("could not unlock the test directory: {s}", .{@errorName(err)});
     };
 
     const root = try absolute_path_of(arena.allocator(), &tmp);
-    const path = try std.fs.path.join(arena.allocator(), &.{ root, "locked/smoke.zon" });
+    const path = try std.fs.path.join(arena.allocator(), &.{ root, "locked/smoke.toml" });
     const result = suite_location.is_file_present(io, path);
     try std.testing.expectError(error.AccessDenied, result);
 }

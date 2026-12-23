@@ -17,7 +17,7 @@ pub const suite_directory_name = "smoke-tests";
 //
 // The file that marks a directory as a suite and holds its settings.
 //
-pub const config_file_name = "smoke.zon";
+pub const config_file_name = "smoke.toml";
 
 //
 // The most parent directories the search climbs. Real paths are far shallower; the bound keeps
@@ -43,8 +43,8 @@ pub const Location = union(enum) {
 // Finds the suite directory.
 //
 // With `suite_path` from `--suite`, resolves it against `working_path` and checks it holds
-// smoke.zon. Without it, checks `working_path` and every directory above it for
-// `smoke-tests/smoke.zon` and takes the nearest. Allocates from `arena`.
+// smoke.toml. Without it, checks `working_path` and every directory above it for
+// `smoke-tests/smoke.toml` and takes the nearest. Allocates from `arena`.
 //
 pub fn locate_suite(
     io: Io,

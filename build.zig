@@ -50,6 +50,7 @@ pub fn build(b: *std.Build) void {
         .link_libc = true,
     });
     smk_module.addOptions("build_options", build_options);
+    smk_module.addImport("toml", toml_module(b, target, optimize));
 
     var use_llvm: ?bool = null;
     if (is_coverage) {
@@ -87,6 +88,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         });
         other_module.addOptions("build_options", build_options);
+        other_module.addImport("toml", toml_module(b, b.resolveTargetQuery(query), optimize));
         const other_smk = b.addExecutable(.{ .name = "smk", .root_module = other_module });
         const other_tests = b.addTest(.{ .root_module = other_module });
         compile_step.dependOn(&other_smk.step);
@@ -99,4 +101,17 @@ pub fn build(b: *std.Build) void {
         });
         b.getInstallStep().dependOn(&install_unit_tests.step);
     }
+}
+
+//
+// Returns the zig-toml package's module, which reads smoke.toml and each test's test.toml, built
+// for `target`.
+//
+fn toml_module(
+    b: *std.Build,
+    target: std.Build.ResolvedTarget,
+    optimize: std.builtin.OptimizeMode,
+) *std.Build.Module {
+    const toml_package = b.dependency("toml", .{ .target = target, .optimize = optimize });
+    return toml_package.module("toml");
 }

@@ -10,6 +10,7 @@ const options_module = @import("config/options.zig");
 const suite_location = @import("config/suite-location.zig");
 const suite_config = @import("config/suite-config.zig");
 const test_discovery = @import("config/test-discovery.zig");
+const test_config = @import("config/test-config.zig");
 const selection = @import("config/selection.zig");
 const run_settings = @import("config/run-settings.zig");
 const test_runner_directory = @import("run/test-runner-directory.zig");
@@ -33,7 +34,8 @@ const Io = std.Io;
 const Environ = std.process.Environ;
 
 //
-// The exit code for a run where every job passed, and for `--list`, `--help` and `--version`.
+// The exit code for a run where every job passed, and for `list`, `--list`, `--help` and
+// `--version`.
 //
 const exit_passed: u8 = 0;
 
@@ -43,7 +45,7 @@ const exit_passed: u8 = 0;
 const exit_failed: u8 = 1;
 
 //
-// The exit code for a mistake on the command line, in smoke.zon or in the suite, found before any
+// The exit code for a mistake on the command line, in smoke.toml or in the suite, found before any
 // job started.
 //
 const exit_usage: u8 = 2;
@@ -58,18 +60,20 @@ const exit_interrupted: u8 = 130;
 //
 const usage_text =
     \\Usage: smk [options] [selection...]
+    \\       smk [options] list [selection...]
     \\
     \\Runs a project's smoke tests: every directory in the suite that holds a test.sh.
+    \\smk list prints the selected tests, each with the description from its test.toml.
     \\
     \\A selection is a comma-separated list of test names, globs such as 'create-*' or
     \\numbers, where 3 selects the test whose name starts with 3-. No selection runs every test.
     \\
     \\Options:
-    \\  --lanes N          Run up to N tests at once (SMK_LANES, smoke.zon, default 5).
+    \\  --lanes N          Run up to N tests at once (SMK_LANES, smoke.toml, default 5).
     \\  --output MODE      How to show running tests' output: lanes shows the last lines of
-    \\                     each, full shows every line with its lane (smoke.zon, default
+    \\                     each, full shows every line with its lane (smoke.toml, default
     \\                     lanes, or full with --lanes 1).
-    \\  --lines N          How many lines of each test the lanes view shows (smoke.zon,
+    \\  --lines N          How many lines of each test the lanes view shows (smoke.toml,
     \\                     default 5).
     \\  --suite DIR        Use the suite in DIR instead of the nearest smoke-tests/.
     \\  --list             Print the selected tests and run none.
@@ -165,7 +169,7 @@ fn run_steps(init: std.process.Init, streams: *const Streams, step: *[]const u8)
         .problem => |message| return report_problem(streams, message),
     };
 
-    step.* = "reading smoke.zon";
+    step.* = "reading smoke.toml";
     const config_path = try std.fs.path.join(arena, &.{
         suite_dir,
         suite_location.config_file_name,
@@ -198,7 +202,7 @@ fn run_steps(init: std.process.Init, streams: *const Streams, step: *[]const u8)
     if (suite_config.find_unknown_timeout_name(&config, test_names)) |unknown_name| {
         return report_problem(streams, try std.fmt.allocPrint(
             arena,
-            "smoke.zon sets a timeout for the test {s}, which the suite does not have.",
+            "smoke.toml sets a timeout for the test {s}, which the suite does not have.",
             .{unknown_name},
         ));
     }
@@ -224,6 +228,35 @@ fn run_steps(init: std.process.Init, streams: *const Streams, step: *[]const u8)
     if (options.is_list) {
         for (selected_names) |name| {
             try streams.out.print("{s}\n", .{name});
+        }
+        return exit_passed;
+    }
+    if (options.is_list_command) {
+        step.* = "reading the tests' test.toml files";
+        const test_configs = switch (try test_config.read_test_configs(
+            io,
+            arena,
+            suite_dir,
+            selected_names,
+        )) {
+            .configs => |configs| configs,
+            .problem => |message| return report_problem(streams, message),
+        };
+        step.* = "checking whether the output is a terminal";
+        const list_style: report.Style = .{
+            .is_color = report.is_color_wanted(
+                try is_escape_terminal(io),
+                init.environ_map.get("NO_COLOR"),
+            ),
+        };
+        for (selected_names, test_configs, 0..) |name, test_metadata, index| {
+            try report.write_list_entry(
+                streams.out,
+                name,
+                test_metadata.description,
+                index == 0,
+                list_style,
+            );
         }
         return exit_passed;
     }
@@ -847,7 +880,9 @@ test {
     _ = @import("config/selection.zig");
     _ = @import("config/suite-config.zig");
     _ = @import("config/suite-location.zig");
+    _ = @import("config/test-config.zig");
     _ = @import("config/test-discovery.zig");
+    _ = @import("config/toml-config.zig");
     _ = @import("output/failure-report.zig");
     _ = @import("output/guarded-output.zig");
     _ = @import("output/live-view.zig");

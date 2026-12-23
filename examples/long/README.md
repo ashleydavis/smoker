@@ -27,7 +27,7 @@ The report at the end prints that test's output and lists it under `Did not pass
 ```
 long/
   smoke-tests/
-    smoke.zon           The suite's settings. It runs the tests in 5 lanes.
+    smoke.toml          The suite's settings. It runs the tests in 5 lanes.
     lib/
       steps.sh          Helpers the tests source. run_steps prints a line and sleeps a second for each step.
     accounts-create/

@@ -11,8 +11,15 @@
     // Identifies the package to the build system. Generated once and never changed.
     .fingerprint = 0xdc9021563b1157f2,
 
-    // smk uses only the standard library.
-    .dependencies = .{},
+    // The packages smk builds with besides the standard library.
+    .dependencies = .{
+        // Reads smoke.toml and each test's test.toml. The commit is the head of the package's
+        // zig-0.16 branch, the newest that builds with Zig 0.16.
+        .toml = .{
+            .url = "git+https://github.com/sam701/zig-toml#8685923e32e8b8a795eb2715684236975a70faed",
+            .hash = "toml-0.3.0-bV14BRmKAQAWR0FT0KUKFwVJTImaFhWjSe6HfSMtNZOH",
+        },
+    },
 
     // What goes into a package of this project.
     .paths = .{

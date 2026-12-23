@@ -1,0 +1,8 @@
+# Eight lanes: most of these tests sleep while the smk under test runs, so they overlap well.
+lanes = 8
+
+# The slowest test waits out smk's ten second grace period; two minutes leaves room for kcov.
+timeout_seconds = 120
+
+# The smk under test must read its lanes and timeouts from each test, never from the shell.
+env_removed = ["SMK_LANES", "SMK_TIMEOUT_SECONDS"]

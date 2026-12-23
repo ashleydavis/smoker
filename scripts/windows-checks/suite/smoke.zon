@@ -1,8 +1,0 @@
-.{
-    // One lane per test, so every test runs at once and the whole check takes about two seconds.
-    .lanes = 4,
-    // 4-timeout's own limit is short, so it times out quickly.
-    .test_timeouts = .{
-        .{ .name = "4-timeout", .seconds = 2 },
-    },
-}

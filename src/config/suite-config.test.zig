@@ -1,5 +1,5 @@
 //
-// Tests suite-config.zig: parses full, empty and broken smoke.zon files, checks every range and
+// Tests suite-config.zig: parses full, empty and broken smoke.toml files, checks every range and
 // name rule, the per-test timeout lookup and behaviour when allocation fails.
 //
 
@@ -12,11 +12,11 @@ const expectEqualStrings = std.testing.expectEqualStrings;
 const Allocator = std.mem.Allocator;
 
 //
-// Parses smoke.zon text that must be valid and returns the config.
+// Parses smoke.toml text that must be valid and returns the config.
 //
 fn parse_valid(
     arena: *std.heap.ArenaAllocator,
-    source: [:0]const u8,
+    source: []const u8,
 ) !suite_config.SuiteConfig {
     const result = try suite_config.parse_suite_config(arena.allocator(), source);
     if (result == .problem) {
@@ -27,9 +27,9 @@ fn parse_valid(
 }
 
 //
-// Parses smoke.zon text that must be refused and checks the problem starts with `expected`.
+// Parses smoke.toml text that must be refused and checks the problem starts with `expected`.
 //
-fn expect_problem(source: [:0]const u8, expected: []const u8) !void {
+fn expect_problem(source: []const u8, expected: []const u8) !void {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
@@ -42,13 +42,13 @@ fn expect_problem(source: [:0]const u8, expected: []const u8) !void {
 }
 
 //
-// An empty struct gives every default.
+// An empty file gives every default.
 //
 test "an empty file gives the defaults" {
     var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
     defer arena.deinit();
 
-    const config = try parse_valid(&arena, ".{}");
+    const config = try parse_valid(&arena, "");
     try expectEqual(suite_config.lanes_default, config.lanes);
     try expectEqual(suite_config.timeout_seconds_default, config.timeout_seconds);
     try expectEqual(suite_config.setup_timeout_seconds_default, config.setup_timeout_seconds);
@@ -65,20 +65,21 @@ test "every field is read" {
     defer arena.deinit();
 
     const config = try parse_valid(&arena,
-        \\.{
-        \\    .lanes = 3,
-        \\    .timeout_seconds = 60,
-        \\    .setup_timeout_seconds = 120,
-        \\    .output = .full,
-        \\    .output_lines = 12,
-        \\    .test_timeouts = .{
-        \\        .{ .name = "deploy", .seconds = 900 },
-        \\    },
-        \\    .env = .{
-        \\        .{ .name = "NODE_ENV", .value = "testing" },
-        \\    },
-        \\    .env_removed = .{ "ACARG_CONFIG", "SMK_LANES" },
-        \\}
+        \\lanes = 3
+        \\timeout_seconds = 60
+        \\setup_timeout_seconds = 120
+        \\output = "full"
+        \\output_lines = 12
+        \\env_removed = ["ACARG_CONFIG", "SMK_LANES"]
+        \\
+        \\[[test_timeouts]]
+        \\name = "deploy"
+        \\seconds = 900
+        \\
+        \\[[env]]
+        \\name = "NODE_ENV"
+        \\value = "testing"
+        \\
     );
     try expectEqual(@as(u32, 3), config.lanes);
     try expectEqual(@as(u32, 60), config.timeout_seconds);
@@ -94,67 +95,67 @@ test "every field is read" {
 }
 
 //
-// Text that is not ZON, and a field smk does not know, are refused with the parser's reason.
+// Text that is not TOML, a field smk does not know and a value of the wrong kind are refused.
 //
 test "a file the parser refuses is reported" {
-    try expect_problem(".{ .lanes = }", "smoke.zon is not valid: ");
-    try expect_problem(".{ .colour = 1 }", "smoke.zon is not valid: ");
-    try expect_problem(".{ .lanes = \"five\" }", "smoke.zon is not valid: ");
+    try expect_problem("lanes =", "smoke.toml is not valid TOML at line 1, column ");
+    try expect_problem("colour = 1", "smoke.toml: smk has no setting colour.");
+    try expect_problem("lanes = \"five\"", "smoke.toml: lanes must be a whole number, not text.");
 }
 
 //
 // Every count outside its range is refused with the field's name.
 //
 test "counts out of range are refused" {
-    try expect_problem(".{ .lanes = 0 }", "smoke.zon sets lanes to 0; it must be from 1 to 256.");
-    try expect_problem(".{ .lanes = 300 }", "smoke.zon sets lanes to 300");
-    try expect_problem(".{ .timeout_seconds = 0 }", "smoke.zon sets timeout_seconds to 0");
+    try expect_problem("lanes = 0", "smoke.toml sets lanes to 0; it must be from 1 to 256.");
+    try expect_problem("lanes = 300", "smoke.toml sets lanes to 300");
+    try expect_problem("timeout_seconds = 0", "smoke.toml sets timeout_seconds to 0");
     try expect_problem(
-        ".{ .setup_timeout_seconds = 90000 }",
-        "smoke.zon sets setup_timeout_seconds to 90000",
+        "setup_timeout_seconds = 90000",
+        "smoke.toml sets setup_timeout_seconds to 90000",
     );
-    try expect_problem(".{ .output_lines = 0 }", "smoke.zon sets output_lines to 0");
+    try expect_problem("output_lines = 0", "smoke.toml sets output_lines to 0");
     try expect_problem(
-        ".{ .output_lines = 101 }",
-        "smoke.zon sets output_lines to 101; it must be from 1 to 100.",
-    );
-    try expect_problem(
-        ".{ .test_timeouts = .{ .{ .name = \"a\", .seconds = 0 } } }",
-        "smoke.zon gives the test a a timeout of 0; it must be from 1 to 86400.",
+        "output_lines = 101",
+        "smoke.toml sets output_lines to 101; it must be from 1 to 100.",
     );
     try expect_problem(
-        ".{ .test_timeouts = .{ .{ .name = \"a\", .seconds = 86401 } } }",
-        "smoke.zon gives the test a a timeout of 86401",
+        "[[test_timeouts]]\nname = \"a\"\nseconds = 0",
+        "smoke.toml gives the test a a timeout of 0; it must be from 1 to 86400.",
     );
     try expect_problem(
-        ".{ .test_timeouts = .{ .{ .name = \"\", .seconds = 5 } } }",
-        "smoke.zon has a test_timeouts entry with an empty name.",
+        "[[test_timeouts]]\nname = \"a\"\nseconds = 86401",
+        "smoke.toml gives the test a a timeout of 86401",
+    );
+    try expect_problem(
+        "[[test_timeouts]]\nname = \"\"\nseconds = 5",
+        "smoke.toml has a test_timeouts entry with an empty name.",
     );
 }
 
 //
-// Variable names must be shell names, and smoke.zon may not set the variables smk sets.
+// Variable names must be shell names, and smoke.toml may not set the variables smk sets.
 //
 test "bad variable names are refused" {
     try expect_problem(
-        ".{ .env = .{ .{ .name = \"1ABC\", .value = \"x\" } } }",
-        "smoke.zon has \"1ABC\" in env, which is not a variable name.",
+        "[[env]]\nname = \"1ABC\"\nvalue = \"x\"",
+        "smoke.toml has \"1ABC\" in env, which is not a variable name.",
     );
     try expect_problem(
-        ".{ .env = .{ .{ .name = \"SMK_LANES\", .value = \"2\" } } }",
-        "smoke.zon sets SMK_LANES in env, which smk sets for every test itself.",
+        "[[env]]\nname = \"SMK_LANES\"\nvalue = \"2\"",
+        "smoke.toml sets SMK_LANES in env, which smk sets for every test itself.",
     );
     try expect_problem(
-        ".{ .env = .{ .{ .name = \"TMPDIR\", .value = \"/x\" } } }",
-        "smoke.zon sets TMPDIR in env",
+        "[[env]]\nname = \"TMPDIR\"\nvalue = \"/x\"",
+        "smoke.toml sets TMPDIR in env",
     );
     try expect_problem(
-        ".{ .env = .{ .{ .name = \"PWD\", .value = \"/x\" } } }",
-        "smoke.zon sets PWD in env",
+        "[[env]]\nname = \"PWD\"\nvalue = \"/x\"",
+        "smoke.toml sets PWD in env",
     );
     try expect_problem(
-        ".{ .env_removed = .{ \"A-B\" } }",
-        "smoke.zon has \"A-B\" in env_removed, which is not a variable name.",
+        "env_removed = [\"A-B\"]",
+        "smoke.toml has \"A-B\" in env_removed, which is not a variable name.",
     );
 }
 
@@ -212,9 +213,9 @@ test "find_unknown_timeout_name finds a timeout for a missing test" {
 }
 
 //
-// Parses one smoke.zon text for checkAllAllocationFailures.
+// Parses one smoke.toml text for checkAllAllocationFailures.
 //
-fn parse_with_allocator(allocator: Allocator, source: [:0]const u8) !void {
+fn parse_with_allocator(allocator: Allocator, source: []const u8) !void {
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
 
@@ -225,15 +226,15 @@ fn parse_with_allocator(allocator: Allocator, source: [:0]const u8) !void {
 // Every allocation on the valid path and on each problem path can fail without a leak or crash.
 //
 test "parse_suite_config survives every allocation failure" {
-    const sources = [_][:0]const u8{
-        ".{ .env = .{ .{ .name = \"A\", .value = \"b\" } }, .env_removed = .{ \"C\" } }",
-        ".{ .lanes = }",
-        ".{ .lanes = 0 }",
-        ".{ .test_timeouts = .{ .{ .name = \"\", .seconds = 5 } } }",
-        ".{ .test_timeouts = .{ .{ .name = \"a\", .seconds = 0 } } }",
-        ".{ .env = .{ .{ .name = \"1\", .value = \"x\" } } }",
-        ".{ .env = .{ .{ .name = \"SMK_A\", .value = \"x\" } } }",
-        ".{ .env_removed = .{ \"A-B\" } }",
+    const sources = [_][]const u8{
+        "env_removed = [\"C\"]\n[[env]]\nname = \"A\"\nvalue = \"b\"",
+        "lanes =",
+        "lanes = 0",
+        "[[test_timeouts]]\nname = \"\"\nseconds = 5",
+        "[[test_timeouts]]\nname = \"a\"\nseconds = 0",
+        "[[env]]\nname = \"1\"\nvalue = \"x\"",
+        "[[env]]\nname = \"SMK_A\"\nvalue = \"x\"",
+        "env_removed = [\"A-B\"]",
     };
     for (sources) |source| {
         try std.testing.checkAllAllocationFailures(

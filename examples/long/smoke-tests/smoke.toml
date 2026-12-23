@@ -1,0 +1,5 @@
+# Five lanes run five tests at once, so the twenty-five tests run five deep.
+lanes = 5
+
+# No test takes more than a few seconds; a slower one has hung.
+timeout_seconds = 60

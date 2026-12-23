@@ -15,11 +15,11 @@ Or download the archive for your platform from the [releases](https://github.com
 
 ## Quickstart
 
-A suite is a directory holding a `smoke.zon`, and a test is a directory in the suite holding a `test.sh`:
+A suite is a directory holding a `smoke.toml`, and a test is a directory in the suite holding a `test.sh`:
 
 ```
 mkdir -p smoke-tests/version
-printf '.{}\n' > smoke-tests/smoke.zon
+touch smoke-tests/smoke.toml
 ```
 
 `smoke-tests/version/test.sh` runs the project's program and fails if it fails. Replace `mytool` with your program:
@@ -48,7 +48,7 @@ Two example projects show smk at work. [examples/quick](examples/quick/README.md
 - [Adding smoker to a project](docs/user-guide.md) takes a project from no smoke tests to a suite that runs in CI.
 - [Quick example](examples/quick/README.md) is a small program with a complete smoke test suite to copy.
 - [Long example](examples/long/README.md) is a suite of slow tests for watching a run.
-- [smk reference](docs/reference.md) covers every option, `smoke.zon` field, environment variable, exit code and isolation rule.
+- [smk reference](docs/reference.md) covers every option, `smoke.toml` field, environment variable, exit code and isolation rule.
 - [AI quick reference: add smoker to a project](docs/ai-bootstrap.md) is for an AI agent setting up a suite.
 - [AI quick reference: move an existing smoke-test system to smoker](docs/ai-upgrade.md) is for an AI agent replacing a home-made runner.
 - [How smoker works](docs/how-it-works.md) explains what smk does during a run.

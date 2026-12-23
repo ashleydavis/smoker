@@ -240,3 +240,34 @@ test "parse_options survives every allocation failure" {
         );
     }
 }
+
+//
+// `list` as the first word that is not an option is the list command, and the words after it are
+// the selection.
+//
+test "list is a command before a selection" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const options = try parse_valid(&arena, &.{ "--lanes", "2", "list", "version", "list" });
+    try expect(options.is_list_command);
+    try expectEqual(@as(usize, 2), options.patterns.len);
+    try expectEqualStrings("version", options.patterns[0]);
+    try expectEqualStrings("list", options.patterns[1]);
+}
+
+//
+// `list` after a pattern, or after `--`, selects a test called list.
+//
+test "list after a pattern or after -- is a test name" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+
+    const after_pattern = try parse_valid(&arena, &.{ "version", "list" });
+    try expect(!after_pattern.is_list_command);
+    try expectEqual(@as(usize, 2), after_pattern.patterns.len);
+
+    const after_end = try parse_valid(&arena, &.{ "--", "list" });
+    try expect(!after_end.is_list_command);
+    try expectEqualStrings("list", after_end.patterns[0]);
+}

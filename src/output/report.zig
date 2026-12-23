@@ -48,6 +48,7 @@ pub const color_red = "1;31";
 pub const color_yellow = "33";
 pub const color_cyan = "36";
 pub const color_bold = "1";
+pub const color_list_name = "1;36";
 
 //
 // Writes `text` in the colour `color`, one of the color_ constants, when `style` uses colour, and
@@ -212,6 +213,32 @@ pub fn write_failure_heading(
     try writer.writeAll(" ");
     try write_result_line(writer, job, style);
     try writer.print("Working directory: {s}\n", .{working_dir});
+}
+
+//
+// Writes the `smk list` entry for the test called `test_name`: its name in bold cyan, then its
+// `description`, if it has one, under it with every line indented, so a description of several
+// lines stays readable. Every entry but the first starts with a blank line, so the tests stand
+// apart from each other.
+//
+pub fn write_list_entry(
+    writer: *Writer,
+    test_name: []const u8,
+    description: ?[]const u8,
+    is_first: bool,
+    style: Style,
+) Writer.Error!void {
+    assert(test_name.len > 0);
+    if (!is_first) {
+        try writer.writeAll("\n");
+    }
+    try write_colored(writer, style, color_list_name, test_name);
+    try writer.writeAll("\n");
+    const text = description orelse return;
+    var lines = std.mem.splitScalar(u8, std.mem.trimEnd(u8, text, "\n"), '\n');
+    while (lines.next()) |line| {
+        try writer.print("    {s}\n", .{line});
+    }
 }
 
 //

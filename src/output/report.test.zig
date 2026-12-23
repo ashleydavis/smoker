@@ -93,6 +93,32 @@ test "write_failure_heading" {
 // A listing names each directory with a slash, each file with its size when known, counts the
 // entries left out, names a problem, and says when the directory is empty.
 //
+// A test's list entry is its name, then each line of its description indented under it; a test
+// without a description is its name alone. Every entry but the first starts with a blank line, and
+// in colour the name is bold cyan.
+//
+test "write_list_entry" {
+    var output: std.Io.Writer.Allocating = .init(std.testing.allocator);
+    defer output.deinit();
+
+    const description = "Prints the version.\nExits 0.\n";
+    try report.write_list_entry(&output.writer, "version", description, true, .plain);
+    try report.write_list_entry(&output.writer, "hello", null, false, .plain);
+    try report.write_list_entry(&output.writer, "bye", "Says bye.", false, .{ .is_color = true });
+    try expectEqualStrings(
+        "version\n" ++
+            "    Prints the version.\n" ++
+            "    Exits 0.\n" ++
+            "\n" ++
+            "hello\n" ++
+            "\n" ++
+            "\x1b[1;36mbye\x1b[0m\n" ++
+            "    Says bye.\n",
+        output.written(),
+    );
+}
+
+//
 test "write_listing" {
     var output: std.Io.Writer.Allocating = .init(std.testing.allocator);
     defer output.deinit();

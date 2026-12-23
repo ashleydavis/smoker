@@ -64,7 +64,7 @@ if [ "$(most_at_once "$(list_test_runner_dirs)")" -ne 2 ]; then
 fi
 
 write_config <<'CONFIG'
-.{ .lanes = 3 }
+lanes = 3
 CONFIG
 run_smk a
 expect_exit 0

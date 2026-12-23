@@ -58,7 +58,7 @@ make_suite() {
     local suite_dir="$2"
     rm -rf "$suite_dir"
     mkdir -p "$suite_dir"
-    printf '.{}\n' > "$suite_dir/smoke.zon"
+    : > "$suite_dir/smoke.toml"
     local index=1
     while [ "$index" -le "$test_count" ]; do
         local test_dir

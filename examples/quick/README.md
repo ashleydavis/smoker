@@ -37,7 +37,7 @@ quick/
   src/
     greet.sh            The program's source.
   smoke-tests/
-    smoke.zon           The suite's settings. It gives each test a minute.
+    smoke.toml          The suite's settings. It gives each test a minute.
     setup.sh            The build, run once before the tests. It puts the program in SMK_RUN_DIR.
     lib/
       greet.sh          Helpers the tests source. greet runs the program and expect_equal checks output.

@@ -10,8 +10,8 @@ add_test version <<'SCRIPT'
 exit 0
 SCRIPT
 
-printf '.{ .env = .{ .{ .name = "PATH", .value = "%s" } } }\n' "$SMK_TEST_DIR/empty-bin" \
-    > "$SUITE_DIR/smoke.zon"
+printf '[[env]]\nname = "PATH"\nvalue = "%s"\n' "$SMK_TEST_DIR/empty-bin" \
+    > "$SUITE_DIR/smoke.toml"
 mkdir -p "$SMK_TEST_DIR/empty-bin"
 run_smk
 expect_exit 1
@@ -21,8 +21,8 @@ expect_stdout "smk found no bash in the PATH this job runs with, so it could not
 mkdir -p "$SMK_TEST_DIR/locked-bin"
 echo "not a program" > "$SMK_TEST_DIR/locked-bin/bash"
 chmod 0644 "$SMK_TEST_DIR/locked-bin/bash"
-printf '.{ .env = .{ .{ .name = "PATH", .value = "%s:%s" } } }\n' "$SMK_TEST_DIR/locked-bin" \
-    "$(dirname "$(command -v bash)")" > "$SUITE_DIR/smoke.zon"
+printf '[[env]]\nname = "PATH"\nvalue = "%s:%s"\n' "$SMK_TEST_DIR/locked-bin" \
+    "$(dirname "$(command -v bash)")" > "$SUITE_DIR/smoke.toml"
 run_smk
 expect_exit 0
 expect_stdout "PASSED    version ("
@@ -30,8 +30,8 @@ expect_stdout "PASSED    version ("
 mkdir -p "$SMK_TEST_DIR/broken-bin"
 echo "not a program" > "$SMK_TEST_DIR/broken-bin/bash"
 chmod 0755 "$SMK_TEST_DIR/broken-bin/bash"
-printf '.{ .env = .{ .{ .name = "PATH", .value = "%s" } } }\n' "$SMK_TEST_DIR/broken-bin" \
-    > "$SUITE_DIR/smoke.zon"
+printf '[[env]]\nname = "PATH"\nvalue = "%s"\n' "$SMK_TEST_DIR/broken-bin" \
+    > "$SUITE_DIR/smoke.toml"
 run_smk
 expect_exit 1
 expect_stdout "FAILED    version (could not start, "

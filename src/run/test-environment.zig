@@ -1,6 +1,6 @@
 //
-// Builds the environment each script runs with: smk's own environment, less smoke.zon's
-// `env_removed`, plus smoke.zon's `env` and the SMK_ variables that tell a script where it is.
+// Builds the environment each script runs with: smk's own environment, less smoke.toml's
+// `env_removed`, plus smoke.toml's `env` and the SMK_ variables that tell a script where it is.
 //
 
 const std = @import("std");

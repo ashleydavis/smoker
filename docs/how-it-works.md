@@ -4,7 +4,7 @@
 
 ## Before anything runs
 
-smk reads its command line, finds the suite by walking up from the working directory to the nearest `smoke-tests/smoke.zon`, reads the settings and lists the tests: every directory in the suite holding a `test.sh`. It picks the tests the selection names, and settles the lane count, the timeouts and how output is shown, taking the command line first, then the environment, then `smoke.zon`. Any mistake found here stops smk before a single process starts, with a sentence naming the problem.
+smk reads its command line, finds the suite by walking up from the working directory to the nearest `smoke-tests/smoke.toml`, reads the settings and lists the tests: every directory in the suite holding a `test.sh`. It picks the tests the selection names, and settles the lane count, the timeouts and how output is shown, taking the command line first, then the environment, then `smoke.toml`. Any mistake found here stops smk before a single process starts, with a sentence naming the problem.
 
 ## The run's process and directory
 

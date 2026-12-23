@@ -28,7 +28,7 @@ test "discover_tests lists test directories in run order" {
     try location_tests.write_empty_file(tmp.dir, "version/test.sh");
     try location_tests.write_empty_file(tmp.dir, "lib/test.sh");
     try location_tests.write_empty_file(tmp.dir, "fixtures/data.txt");
-    try location_tests.write_empty_file(tmp.dir, "smoke.zon");
+    try location_tests.write_empty_file(tmp.dir, "smoke.toml");
 
     const root = try location_tests.absolute_path_of(arena.allocator(), &tmp);
     const discovery = try test_discovery.discover_tests(io, arena.allocator(), root);

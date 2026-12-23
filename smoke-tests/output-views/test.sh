@@ -3,7 +3,7 @@
 # The two ways smk shows running tests. The lanes view on a terminal redraws a block per lane with
 # the last lines of its test's output, and away from a terminal prints those lines under each
 # result line. The full view prints every line with its lane and test. `--output`, `--lines` and
-# smoke.zon choose between them.
+# smoke.toml choose between them.
 #
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/fixture.sh"
 
@@ -36,11 +36,12 @@ expect_stdout " beta] beta two"
 expect_stdout "RUNNING   alpha (lane "
 
 #
-# smoke.zon chooses the view and the line count, and --output beats it.
+# smoke.toml chooses the view and the line count, and --output beats it.
 #
-write_config <<'ZON'
-.{ .output = .full, .output_lines = 1 }
-ZON
+write_config <<'CONFIG'
+output = "full"
+output_lines = 1
+CONFIG
 run_smk --lanes 2
 expect_exit 1
 expect_stdout " alpha] alpha one"
@@ -49,7 +50,7 @@ expect_exit 1
 expect_stdout_lacks "RUNNING"
 expect_stdout "    alpha two"
 expect_stdout_lacks "    alpha one"
-printf '.{}\n' > "$SUITE_DIR/smoke.zon"
+: > "$SUITE_DIR/smoke.toml"
 
 #
 # On a terminal the lanes view draws a status line and a block per busy lane, and moves back over

@@ -40,7 +40,7 @@ STDOUT_FILE="$SMK_TEST_DIR/stdout.txt"
 STDERR_FILE="$SMK_TEST_DIR/stderr.txt"
 
 mkdir -p "$SUITE_DIR" "$RUNS_DIR"
-printf '.{}\n' > "$SUITE_DIR/smoke.zon"
+: > "$SUITE_DIR/smoke.toml"
 
 #
 # Prints why the test failed, then what the last run of smk printed, and exits 1.
@@ -55,10 +55,10 @@ fail() {
 }
 
 #
-# Replaces the suite's smoke.zon with the text on stdin.
+# Replaces the suite's smoke.toml with the text on stdin.
 #
 write_config() {
-    cat > "$SUITE_DIR/smoke.zon"
+    cat > "$SUITE_DIR/smoke.toml"
 }
 
 #

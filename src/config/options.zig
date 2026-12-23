@@ -38,6 +38,11 @@ pub const patterns_max: u32 = 1024;
 pub const output_lines_max: u32 = 100;
 
 //
+// The command that lists the tests with their descriptions.
+//
+pub const list_command = "list";
+
+//
 // How smk shows the output of the tests that are running.
 //
 pub const OutputMode = enum {
@@ -55,7 +60,7 @@ pub const OutputMode = enum {
 
 //
 // Everything the person asked for on the command line. A field left null was not given, so
-// run-settings.zig can fall back to the environment and then to smoke.zon.
+// run-settings.zig can fall back to the environment and then to smoke.toml.
 //
 pub const Options = struct {
     //
@@ -64,13 +69,17 @@ pub const Options = struct {
     lanes: ?u32 = null,
     //
     // From `--suite DIR`: the suite directory, as typed, relative to the working directory or
-    // absolute. Null means suite-location.zig searches for `smoke-tests/smoke.zon`.
+    // absolute. Null means suite-location.zig searches for `smoke-tests/smoke.toml`.
     //
     suite_path: ?[]const u8 = null,
     //
     // From `--list`: print the selected tests and run none.
     //
     is_list: bool = false,
+    //
+    // From the `list` command: print the selected tests with their descriptions and run none.
+    //
+    is_list_command: bool = false,
     //
     // From `--repeat N`: how many copies of each selected test start at the same time.
     //
@@ -84,7 +93,7 @@ pub const Options = struct {
     //
     is_keep: bool = false,
     //
-    // From `--timeout SECONDS`: replaces every test timeout in smoke.zon for this run.
+    // From `--timeout SECONDS`: replaces every test timeout in smoke.toml for this run.
     //
     timeout_seconds: ?u32 = null,
     //
@@ -129,7 +138,8 @@ pub const ParseResult = union(enum) {
 //
 // Options take their value as the next argument (`--lanes 3`) or after an equals sign
 // (`--lanes=3`). `--` ends the options, so a test named like an option can still be selected.
-// Allocates from `arena`.
+// When the first argument that is not an option is `list`, it is the list command rather than a
+// pattern; after `--`, `list` selects a test of that name. Allocates from `arena`.
 //
 pub fn parse_options(arena: Allocator, arguments: []const []const u8) Allocator.Error!ParseResult {
     var options: Options = .{};
@@ -142,6 +152,11 @@ pub fn parse_options(arena: Allocator, arguments: []const []const u8) Allocator.
         argument_index += 1;
 
         if (is_options_ended or !std.mem.startsWith(u8, argument, "-")) {
+            const is_first_word = patterns.items.len == 0 and !options.is_list_command;
+            if (!is_options_ended and is_first_word and std.mem.eql(u8, argument, list_command)) {
+                options.is_list_command = true;
+                continue;
+            }
             if (try append_patterns(arena, &patterns, argument)) |problem| {
                 return .{ .usage_error = problem };
             }

@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 #
 # Each test gets the SMK_ variables, a TMPDIR inside its own directory, its directory as its
-# working directory and /dev/null as stdin; smoke.zon's env adds variables and env_removed takes
+# working directory and /dev/null as stdin; smoke.toml's env adds variables and env_removed takes
 # them away; the rest of smk's environment passes through.
 #
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/fixture.sh"
 
 write_config <<'CONFIG'
-.{
-    .env = .{ .{ .name = "FROM_CONFIG", .value = "configured" } },
-    .env_removed = .{ "LEAKY_SETTING" },
-}
+env_removed = ["LEAKY_SETTING"]
+
+[[env]]
+name = "FROM_CONFIG"
+value = "configured"
 CONFIG
 add_test inspect <<'SCRIPT'
 {
