@@ -84,7 +84,6 @@ smk ${TAG#v}.
 - **macOS x64**: \`smk-macos-x64.tar.gz\`
 - **macOS arm64**: \`smk-macos-arm64.tar.gz\`
 - **Windows x64**: \`smk-windows-x64.zip\`
-- **Windows arm64**: \`smk-windows-arm64.zip\`
 
 Each platform's build is added as its release workflow finishes. Extract the archive and put \`smk\` (\`smk.exe\` on Windows) on the PATH. It needs \`bash\` on the PATH to run tests: on Windows, the one Git for Windows installs.
 EOF

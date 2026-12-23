@@ -71,9 +71,10 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&b.addRunArtifact(unit_tests).step);
 
     //
-    // Compiles smk and its unit tests, without running or installing anything, for this machine and
-    // for Linux, macOS and Windows, so a change that breaks another platform's build fails before it
-    // is committed rather than in CI. The pre-commit hook runs it through scripts/check.sh.
+    // Compiles smk and its unit tests, without running or installing anything, for this machine
+    // and for Linux, macOS and Windows, so a change that breaks another platform's build fails
+    // before it is committed rather than in CI. The pre-commit hook runs it through
+    // scripts/check.sh.
     //
     const compile_step = b.step("compile", "Compile smk and its unit tests for every platform.");
     compile_step.dependOn(&smk.step);

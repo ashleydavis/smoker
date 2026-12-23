@@ -19,12 +19,18 @@ if [ "$#" -ne 1 ] || { [ "$1" != "run" ] && [ "$1" != "plan" ]; }; then
 fi
 
 cd "$REPO_DIR"
+
+#
+# Asked in an assignment of its own, so a what-changed that fails or is missing stops the script.
+# A failure inside the here-string below would go unseen and read as every check being up to date.
+#
+changed_targets="$(what-changed targets)"
 targets=()
 while IFS= read -r target; do
     if [ -n "$target" ]; then
         targets+=("$target")
     fi
-done <<< "$(what-changed targets)"
+done <<< "$changed_targets"
 
 if [ "${#targets[@]}" -eq 0 ]; then
     echo "Every check is up to date."

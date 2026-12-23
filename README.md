@@ -11,7 +11,7 @@ Add smk to the project's `mise.toml`, locked to a release, then run `mise instal
 "github:ashleydavis/smoker" = "1.0.0"
 ```
 
-Or download the archive for your platform from the [releases](https://github.com/ashleydavis/smoker/releases), extract `smk` (`smk.exe` on Windows) and put it on the PATH. smk runs on Linux, macOS and Windows, x64 and arm64, and needs `bash` on the PATH. On Windows, run smk from Git Bash, as [On Windows](docs/reference.md#on-windows) explains.
+Or download the archive for your platform from the [releases](https://github.com/ashleydavis/smoker/releases), extract `smk` (`smk.exe` on Windows) and put it on the PATH. smk runs on Linux and macOS, x64 and arm64, and on Windows x64. It needs `bash` on the PATH. On Windows, run smk from Git Bash, as [On Windows](docs/reference.md#on-windows) explains.
 
 ## Quickstart
 

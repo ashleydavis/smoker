@@ -26,7 +26,7 @@ Each workflow has its own file in `.github/workflows/`:
 | `test-<platform>.yml` | Every push | The unit tests and smk's own checks on one platform: the smoke tests on Linux and macOS, `scripts/windows-checks.sh native` on Windows. `test-linux-x64.yml` also checks coverage. |
 | `release-<platform>.yml` | A `v*.*.*` tag | Builds smk for one platform, tests that build on the platform, then attaches it to the tag's GitHub release with `scripts/publish-release.sh`. |
 
-The platforms are `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64`, `windows-x64` and `windows-arm64`. A push only tests: nothing is released until a tag is pushed.
+The platforms are `linux-x64`, `linux-arm64`, `macos-x64`, `macos-arm64` and `windows-x64`. A push only tests: a release needs a tag.
 
 ## Releasing
 

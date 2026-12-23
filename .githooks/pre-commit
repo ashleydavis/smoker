@@ -15,7 +15,19 @@ unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE GIT_PREFIX
 
 cd "$REPO_DIR"
 
-if ! ./scripts/test-everything.sh run; then
+#
+# Runs through mise when it is installed, so the checks use the Zig and what-changed versions that
+# mise.toml locks, which a shell that git starts may not have on its PATH.
+#
+run_everything() {
+    if command -v mise > /dev/null 2>&1; then
+        mise exec -- ./scripts/test-everything.sh run
+    else
+        ./scripts/test-everything.sh run
+    fi
+}
+
+if ! run_everything; then
     echo "pre-commit FAILED. Fix the check above, or commit anyway with: git commit --no-verify" >&2
     exit 1
 fi
