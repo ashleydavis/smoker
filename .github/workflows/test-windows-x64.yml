@@ -62,4 +62,4 @@ jobs:
       # Runs the checks against zig-out/bin/smk.exe, which the step above built.
       - name: Run the Windows checks
         shell: bash
-        run: scripts/windows-checks.sh native
+        run: scripts/windows-checks.sh

@@ -63,8 +63,7 @@ pub fn discover_tests(io: Io, arena: Allocator, suite_path: []const u8) !Discove
         }
         const script_path = try std.fs.path.join(arena, &.{ entry.name, test_script_name });
         //
-        // A stat, rather than an access check, because Wine, which runs smk's Windows build in
-        // its tests, does not look up a path relative to a directory for an access check.
+        // A directory without a test script is not a test, so it is passed over.
         //
         _ = suite_dir.statFile(io, script_path, .{}) catch |err| switch (err) {
             error.FileNotFound => continue,

@@ -90,7 +90,7 @@ jobs:
 
       - name: Run the Windows checks against the build
         shell: bash
-        run: SMK_UNDER_TEST="$PWD/zig-out/bin/smk.exe" scripts/windows-checks.sh native
+        run: SMK_UNDER_TEST="$PWD/zig-out/bin/smk.exe" scripts/windows-checks.sh
 
   #
   # Attaches the build to the tag's release once it has passed every check on Windows x64. It runs on

@@ -33,7 +33,3 @@ targets:
       - src
       - smoke-tests
       - examples
-
-  - name: windows
-    paths:
-      - src

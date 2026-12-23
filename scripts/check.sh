@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 usage() {
-    echo "Usage: scripts/check.sh <compile|test|smoke|coverage|windows>" >&2
+    echo "Usage: scripts/check.sh <compile|test|smoke|coverage>" >&2
     echo "Runs one check and records its what-changed baseline when it passes." >&2
 }
 
@@ -34,9 +34,6 @@ case "$1" in
         ;;
     coverage)
         "$SCRIPT_DIR/coverage.sh" run
-        ;;
-    windows)
-        "$SCRIPT_DIR/windows-checks.sh" wine
         ;;
     *)
         echo "There is no check called \"$1\"." >&2

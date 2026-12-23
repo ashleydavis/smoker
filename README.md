@@ -60,6 +60,6 @@ smoker is written in Zig. Run `mise install` first, then:
 
 - `zig build` builds `zig-out/bin/smk`.
 - `zig build test` runs the unit tests.
-- `scripts/test-everything.sh run` runs every check whose files changed since it last passed: the unit tests, smk's own smoke tests, coverage and the Windows checks.
+- `scripts/test-everything.sh run` runs every check whose files changed since it last passed: the unit tests, smk's own smoke tests and coverage.
 
 [Working on smoker](docs/development.md) covers each check, the source layout and releasing.

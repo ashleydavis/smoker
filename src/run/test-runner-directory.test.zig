@@ -252,8 +252,7 @@ test "create_test_runner_directory makes a missing parent" {
     );
     try expect(run != null);
     //
-    // A stat, rather than an access check, because Wine, which runs the Windows tests, does not
-    // look up a path relative to a directory for an access check.
+    // The tests directory exists inside the new test runner directory.
     //
     _ = try tmp.dir.statFile(io, "not/made/smk-id/tests", .{});
 }

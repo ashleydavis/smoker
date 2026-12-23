@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 #
-# Checks smk's Windows build: runs its unit tests and runs smk on two small suites whose tests
-# pass, fail, leave a process running and time out, then checks what smk reported. `native` runs
-# on Windows, in Git for Windows' bash; `wine` runs on Linux, under Wine in Docker.
+# Checks smk's Windows build on Windows, in Git for Windows' bash: runs smk on two small suites
+# whose tests pass, fail, leave a process running and time out, then checks what smk reported.
 #
 # See windows-checks.md.
 #
@@ -12,19 +11,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CHECKS_DIR="$SCRIPT_DIR/windows-checks"
 
-if [ "$#" -eq 0 ]; then
-    echo "Usage: scripts/windows-checks.sh native|wine" >&2
-    echo "Checks smk's Windows build: natively on Windows, or under Wine on Linux." >&2
-    exit 2
-fi
-MODE="$1"
-if [ "$MODE" != "native" ] && [ "$MODE" != "wine" ]; then
-    echo "The first argument must be native or wine, not \"$MODE\"." >&2
+if [ "$#" -ne 0 ]; then
+    echo "Usage: scripts/windows-checks.sh" >&2
+    echo "Checks smk's Windows build, on Windows, in Git for Windows' bash." >&2
     exit 2
 fi
 
 #
-# Where each run's output and exit code go, and where the wine mode puts what Wine runs.
+# Where each run's output and exit code go.
 #
 WORK_DIR="$REPO_DIR/tmp/windows-checks"
 rm -rf "$WORK_DIR"
@@ -85,44 +79,15 @@ check_service_run() {
     expect_text "smk: processes the run started were still running after it ended." "$output"
 }
 
-if [ "$MODE" = "native" ]; then
-    SMK="${SMK_UNDER_TEST:-$REPO_DIR/zig-out/bin/smk.exe}"
-    "$SMK" --version
-    for suite in suite service-suite; do
-        set +e
-        TMPDIR="$WORK_DIR/temp" "$SMK" --suite "$CHECKS_DIR/$suite" --output full \
-            > "$WORK_DIR/$suite.txt" 2>&1 < /dev/null
-        echo "$?" > "$WORK_DIR/$suite-exit-code.txt"
-        set -e
-    done
-else
-    #
-    # A coverage build installs the unit test binary as well as smk, so both can go to Wine.
-    #
-    (cd "$REPO_DIR" && zig build -Dtarget=x86_64-windows -Dcoverage=true --prefix "$WORK_DIR/build")
-    cp "$WORK_DIR/build/bin/smk.exe" "$WORK_DIR/smk.exe"
-    cp "$WORK_DIR/build/bin/unit-tests" "$WORK_DIR/unit-tests.exe"
-    cp "$CHECKS_DIR/run-smk.cmd" "$WORK_DIR/run-smk.cmd"
-    cp -R "$CHECKS_DIR/suite" "$CHECKS_DIR/service-suite" "$WORK_DIR/"
-    docker build --quiet --tag smoker-windows-checks "$CHECKS_DIR" > /dev/null
-
-    echo "Running the unit tests under Wine."
-    docker run --rm --volume "$WORK_DIR:/work" smoker-windows-checks \
-        bash -c 'cd /work && wine64 unit-tests.exe'
-
-    for suite in suite service-suite; do
-        echo "Running smk on $suite under Wine."
-        #
-        # cmd passes on smk's exit code, which run-smk.cmd also writes to exit-code.txt.
-        #
-        set +e
-        docker run --rm --volume "$WORK_DIR:/work" smoker-windows-checks \
-            wine64 cmd /c 'Z:\work\run-smk.cmd' --suite "Z:\\work\\$suite" --output full \
-            > "$WORK_DIR/$suite.txt" 2>&1
-        set -e
-        tr -d '\r' < "$WORK_DIR/exit-code.txt" | tr -d ' ' > "$WORK_DIR/$suite-exit-code.txt"
-    done
-fi
+SMK="${SMK_UNDER_TEST:-$REPO_DIR/zig-out/bin/smk.exe}"
+"$SMK" --version
+for suite in suite service-suite; do
+    set +e
+    TMPDIR="$WORK_DIR/temp" "$SMK" --suite "$CHECKS_DIR/$suite" --output full \
+        > "$WORK_DIR/$suite.txt" 2>&1 < /dev/null
+    echo "$?" > "$WORK_DIR/$suite-exit-code.txt"
+    set -e
+done
 
 check_suite_run "$WORK_DIR/suite.txt" "$(cat "$WORK_DIR/suite-exit-code.txt")"
 check_service_run "$WORK_DIR/service-suite.txt" "$(cat "$WORK_DIR/service-suite-exit-code.txt")"
