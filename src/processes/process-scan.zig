@@ -508,8 +508,8 @@ fn scan_macos_processes(
 
 //
 // Appends to `found` the pid of every macOS process whose arguments and environment hold `tag`,
-// other than `own_pid`. sysctl refuses the environment of another user's process and of one that
-// has ended, which cannot be one of smk's, so those are passed over.
+// other than `own_pid`. A process whose arguments sysctl does not return, such as another user's
+// process or one ending as smk looks, is passed over.
 //
 fn scan_macos_environments(
     gpa: Allocator,
@@ -563,10 +563,12 @@ fn scan_macos_environments(
             null,
             0,
         );
-        switch (std.c.errno(result)) {
-            .SUCCESS => {},
-            .INVAL, .PERM, .SRCH => continue,
-            else => return ListError.ProcessListFailed,
+        //
+        // A failure here is about this one process, so it passes the process over rather than
+        // stopping the scan. Stopping it failed runs on macOS that had left no process behind.
+        //
+        if (result != 0) {
+            continue;
         }
         //
         // The buffer starts with the argument count, which is not a string.
